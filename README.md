@@ -1,25 +1,47 @@
 # [Project name]
+Home Escape RPG!
 
 ## Project description
 
-Describe what your project does and who it helps.
+Home Escape RPG is a game where you explore an unknown house and must fight monsters and find items
+in order to make your escape!
 
 ## Author
 
-Add your name and, optionally, your GitHub username.
+Author: Travis Karraker
+GitHub Username: N1njaCab00se
 
 ## Environment setup
 
-List the Python version and the commands to create and activate a virtual environment.
+Python 3.14.8
 
 ## Dependencies
 
-Explain how to install any packages your project needs.
+You may need to install a couple of dependencies. To do so, type the following into your terminal:
+python -m pip install dice
+python -m pip install sys
 
 ## Running the project
 
-Give the command to start the program and one example of how to use it.
+In your terminal, navigate to the folder the file is saved in.
+From there, type in the following:
+python rpg.py
+
+Example of play:
+
+```
+---------------------------
+You are in the Hall
+Inventory : []
+You see a key
+---------------------------
+>get key
+key got!
+>go east
+```
+
 
 ## Running the tests
 
-Give the command to run the unit tests.
+There are no current automated tests for this. To check that the game works,
+play through it manually.
