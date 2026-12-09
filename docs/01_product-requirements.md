@@ -4,6 +4,9 @@
 ## Problem
 
 [Who has the problem? What is difficult for them today? Alternatively, what need do you see this fulfilling in which user group?]
+New programmers and casual players who enjoy classic text adventures have few small games thay can play and learn from. Text adventures
+that already exist are either too big or not open-source. Someone who's learning how rooms, inventory, combat, and win conditions fit
+together has nothing concrete to read, run, and modify. Players also get upset by games that crash on bad input or punish typos.
 
 ## Desired outcome
 

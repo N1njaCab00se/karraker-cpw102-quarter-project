@@ -5,26 +5,27 @@ import sys
 import os
 import time
 
-bestiary = [{'name' : 'goblin', 'health' : 10, 'damage' : '1d5'},
+bestiary = [{'name' : 'goblin', 'health' : 10, 'damage' : '1d6'},
             {'name' : 'orc', 'health' : 15, 'damage' : '1d8'},
             {'name' : 'ogre', 'health' : 20, 'damage' : '1d12'}]
 armory = {'knife': {'damage': '1d12'},
           'fists': {'damage': '1d6'}}
 spell_lookup = {'fireball': {'damage': '4d6'}}
 player_health = 40
+max_health = 40
 spellbook = []
 
 def combat():
     monster_ID= randint(0,2)
 
-    global player_health, inventory, armory, bestiary
+    global player_health, inventory, armory, bestiary, currentRoom
     round = 1
     monster_health = bestiary[monster_ID]['health']   
     print(f"A ferocious {bestiary[monster_ID]['name']} approaches! COMBAT HAS BEGUN!\n")
     while True:
         print(f"ROUND {round}")
         player_damage = 0
-        print("Player Health: [" + str(player_health) + "]")
+        print("Player Health: [" + str(player_health) + "/" + str(max_health) + "]")
         print("Monster Health: [" + str(monster_health) + "]")
 
         while True:
@@ -69,6 +70,7 @@ def combat():
 
             if escape_chance >= 10:
                 print("You make a flawless escape!")
+                currentRoom = previousRoom
                 break
             if escape_chance >= 5:
                 print("You expose your back as you turn and flee- the monster takes advantage.")
@@ -76,6 +78,7 @@ def combat():
                 player_health -= int(monster_damage)
                 if player_health >= 1:
                     print("You managed to escape.")
+                    currentRoom = previousRoom
                     break
                 if player_health < 1:
                     slow_print("You have been slain.")
@@ -117,7 +120,7 @@ def slow_print(text, delay=0.07):
 def showInstructions():
   #print a main menu and the commands
   print('''
-RPG Game
+House Escape RPG!
 ========
 Commands:
   go [north, south, east, west OR down]
@@ -129,6 +132,7 @@ def showStatus():
   #print the player's current status
   print('---------------------------')
   print('You are in the ' + currentRoom)
+  print(f"Health: [{player_health}/{max_health}]")
   #print the current inventory
   print('Inventory : ' + str(inventory))
   #print an item if there is one
@@ -156,10 +160,11 @@ rooms = {
                 },
             'Bedroom': {
                   'west' : 'Dining Room',
+                  'item' : 'monster',
                 },
             'Kitchen' : {
                   'north' : 'Hall',
-                  'item'  : 'monster',
+                  'item'  : 'medkit',
                 },
             'Dining Room' : {
                   'west' : 'Hall',
@@ -180,6 +185,8 @@ rooms = {
 
 #start the player in the Hall
 currentRoom = 'Hall'
+#track player's previous room
+previousRoom = 'Hall'
 
 showInstructions()
 
@@ -206,8 +213,12 @@ while True:
   if move[0] == 'go':
     #check that they are allowed wherever they want to go
     if move[1] in rooms[currentRoom]:
+       if rooms[currentRoom][move[1]] == 'Garden' and 'key' not in inventory:
+          print("The door is locked. You need a key to enter the garden.")
+       else:
+         previousRoom = currentRoom
       #set the current room to the new room
-      currentRoom = rooms[currentRoom][move[1]]
+         currentRoom = rooms[currentRoom][move[1]]
     #there is no door (link) to the new room
     else:
         print('You can\'t go that way!')
@@ -235,6 +246,15 @@ while True:
     else:
       #tell them they can't get it
       print('Can\'t get ' + move[1] + '!')
+
+  if move[0] == 'use' and len(move) > 1:
+    if move[1] == 'medkit' and 'medkit' in inventory:
+            healing = sum(dice.roll('3d8'))
+            player_health = min(player_health + healing, max_health)
+            inventory.remove('medkit')
+            print(f"You patch yourself up and restore {healing} health. Current health: {player_health}/{max_health}.")
+    else:
+            print(f"You can't use {move[1]}!")
       
   ## Define how a player can win
   if currentRoom == 'Garden' and 'key' in inventory and 'potion' in inventory:
@@ -252,7 +272,7 @@ while True:
           answered = True
       else:
           print("\"No, that's not it. Now leave this room, only return when you have the answer.\"")
-          currentRoom='Hall'
+          currentRoom = previousRoom
 
 ## If a player falls through the trapdoor
   if currentRoom == 'Traproom':

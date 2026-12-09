@@ -9,6 +9,19 @@
 - data flow at a high level
 
 A friend should be able to read this section and, at a glance, understand how the application works. ]
+This is a single-file Python program that runs in the terminal. The user (also known as the player) enters short commands, and the
+program updates the game wowrld and prints the result.
+
+Four major pieces:
+- World Data: Dictionaries and lists that describe rooms, monsters, weapons, and spells.
+- Player State: Current room, previous room, inventory, and health (both current and max)
+- Exploration Loop: Main loop that shows the status screen, reads a command, and handles "go", "get", "search", and "use". After
+each command, checks for a win, the riddle, the trapdoor, and monsters.
+- Combat Loop: combat() takes over when the player enters a room containing a monster. It runs rounds until the monster dies, the player
+dies, or the play flees, then hands control back to the exploration loop.
+
+Data flows in one direction each turn: Terminal input is turned into a command and argument, the command changes player state or
+world data, and the new state is printed back to the terminal. Combat reads the same player state and writes it back, so health and location carry over between the two loop.
 
 ## System Diagrams
 
