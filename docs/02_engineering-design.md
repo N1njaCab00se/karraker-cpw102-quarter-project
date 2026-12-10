@@ -3,12 +3,6 @@
 
 ## Overview
 
-[Provide a system-level explanation of:
-
-- major components of your application and how they interact.
-- data flow at a high level
-
-A friend should be able to read this section and, at a glance, understand how the application works. ]
 This is a single-file Python program that runs in the terminal. The user (also known as the player) enters short commands, and the
 program updates the game wowrld and prints the result.
 
@@ -25,11 +19,13 @@ world data, and the new state is printed back to the terminal. Combat reads the 
 
 ## System Diagrams
 
-[This document must include one or more of the following:
-
-- block diagram of your proposed functions and modules, including external libraries
-- flowchart of logic for critical flows
-- mockups of any program-driven user interfaces, if applicable]
+---------------------------
+You are in the Hall
+Health : 40/40
+Inventory : []
+You see a key
+---------------------------
+>
 
 ## Technical Details
 

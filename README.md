@@ -1,5 +1,5 @@
-# [Project name]
-Home Escape RPG!
+# Home Escape RPG!
+
 
 ## Project description
 

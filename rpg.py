@@ -7,18 +7,21 @@ import time
 
 bestiary = [{'name' : 'goblin', 'health' : 10, 'damage' : '1d6'},
             {'name' : 'orc', 'health' : 15, 'damage' : '1d8'},
-            {'name' : 'ogre', 'health' : 20, 'damage' : '1d12'}]
+            {'name' : 'ogre', 'health' : 20, 'damage' : '2d8'}]
 armory = {'knife': {'damage': '1d12'},
           'fists': {'damage': '1d6'}}
-spell_lookup = {'fireball': {'damage': '4d6'}}
+spell_lookup = {'fireball': {'damage': '3d6'}}
 player_health = 40
 max_health = 40
+monster_defeated = False
+ready_shown = False
+healing_items = {'medkit': '3d8', 'cookie': '1d8'}
 spellbook = []
 
 def combat():
     monster_ID= randint(0,2)
 
-    global player_health, inventory, armory, bestiary, currentRoom
+    global player_health, inventory, armory, bestiary, currentRoom, monster_defeated
     round = 1
     monster_health = bestiary[monster_ID]['health']   
     print(f"A ferocious {bestiary[monster_ID]['name']} approaches! COMBAT HAS BEGUN!\n")
@@ -29,7 +32,7 @@ def combat():
         print("Monster Health: [" + str(monster_health) + "]")
 
         while True:
-            print("Type: RUN or USE fists OR [weapon]") # gotta write code for cast
+            print("Type: RUN, USE fists or [weapon] OR cast [spell]")
             move = input().lower().split() # converts move into a lower-case list to deal with each item in list separately
 
             if len(move) == 0:
@@ -74,7 +77,7 @@ def combat():
                 break
             if escape_chance >= 5:
                 print("You expose your back as you turn and flee- the monster takes advantage.")
-                print(f"A {bestiary[monster_ID]['name']} hits you for {monster_damage} damage!")
+                print(f"The {bestiary[monster_ID]['name']} hits you for {monster_damage} damage!")
                 player_health -= int(monster_damage)
                 if player_health >= 1:
                     print("You managed to escape.")
@@ -94,10 +97,12 @@ def combat():
         if monster_health <= 0:
             print(f"The {bestiary[monster_ID]['name']} lies dead. You are victorious!\n")
             del rooms[currentRoom]['item']
-            print("You feel as if there's more to be done before you make a daring escape...")
+            monster_defeated = True
+            if 'key' in inventory and 'potion' not in inventory:
+                print("You feel as if there's more to be done before you make a daring escape...")
             break
 
-        print(f"A {bestiary[monster_ID]['name']} hits you for {monster_damage} damage!")
+        print(f"The {bestiary[monster_ID]['name']} hits you for {monster_damage} damage!")
         print ("=========================\n")
         round += 1
         player_health -= int(monster_damage)
@@ -116,10 +121,16 @@ def slow_print(text, delay=0.07):
         time.sleep(delay)
     print()
 
+def announce_exit_ready():
+    global ready_shown
+    if monster_defeated and 'key' in inventory and 'potion' in inventory and not ready_shown:
+        slow_print("The house is quiet. You think you have everything you need to escape.")
+        ready_shown = True
 
 def showInstructions():
   #print a main menu and the commands
   print('''
+
 House Escape RPG!
 ========
 Commands:
@@ -136,12 +147,14 @@ def showStatus():
   #print the current inventory
   print('Inventory : ' + str(inventory))
   #print an item if there is one
-  if "item" in rooms[currentRoom]:
+  if "item" in rooms[currentRoom] and currentRoom not in hidden_rooms:
     print('You see a ' + rooms[currentRoom]['item'])
   print("---------------------------")
 
 #an inventory, which is initially empty
 inventory = []
+
+hidden_rooms = ['Hall', 'Worship Room']
 
 answered = False
 
@@ -151,12 +164,12 @@ rooms = {
             'Hall' : {
                   'south' : 'Kitchen',
                   'east'  : 'Dining Room',
-                  'item'  : 'key',
+                  'item'  : 'knife',
                   'west'  : 'Worship Room',
                 },
             'Worship Room': {
                   'east'  : 'Hall',
-                  'item'  : 'knife',
+                  'item'  : 'key',
                 },
             'Bedroom': {
                   'west' : 'Dining Room',
@@ -212,9 +225,12 @@ while True:
   #if they type 'go' first
   if move[0] == 'go':
     #check that they are allowed wherever they want to go
-    if move[1] in rooms[currentRoom]:
+    if len(move) > 1 and move[1] in ['north', 'south', 'east', 'west', 'down'] and move[1] in rooms[currentRoom]:
        if rooms[currentRoom][move[1]] == 'Garden' and 'key' not in inventory:
           print("The door is locked. You need a key to enter the garden.")
+       elif rooms[currentRoom][move[1]] == 'Garden' and not monster_defeated:
+          print("A shiver runs down your back as you approach the door. You hear a growl from the east.")
+          print("You feel as if there's more to be done before you make a daring escape...")
        else:
          previousRoom = currentRoom
       #set the current room to the new room
@@ -223,19 +239,23 @@ while True:
     else:
         print('You can\'t go that way!')
 
-
   if move[0] == "search":
       if currentRoom == "Bedroom":
-          print("You find a trap door!")
+          print("You find a trapdoor!")
           rooms["Bedroom"]["down"]= "Traproom"
           # adding "down":"Traproom" to the Bedroom dictionary
+      elif currentRoom in hidden_rooms and "item" in rooms[currentRoom]:
+          hidden_rooms.remove(currentRoom)
+          print(f"You look around and find a {rooms[currentRoom]['item']}!")
       else:
           print("You don't find anything")
 
   #if they type 'get' first
   if move[0] == 'get' :
+    if len(move) < 2:
+      print("Get what?")
     #if the room contains an item, and the item is the one they want to get
-    if "item" in rooms[currentRoom] and move[1] in rooms[currentRoom]['item']:
+    elif "item" in rooms[currentRoom] and currentRoom not in hidden_rooms and move[1] == rooms[currentRoom]['item'] and move[1] != 'monster':
       #add the item to their inventory
       inventory += [move[1]]
       #display a helpful message
@@ -248,17 +268,18 @@ while True:
       print('Can\'t get ' + move[1] + '!')
 
   if move[0] == 'use' and len(move) > 1:
-    if move[1] == 'medkit' and 'medkit' in inventory:
-            healing = sum(dice.roll('3d8'))
+    if move[1] in healing_items and move[1] in inventory:
+            healing = sum(dice.roll(healing_items[move[1]]))
             player_health = min(player_health + healing, max_health)
-            inventory.remove('medkit')
-            print(f"You patch yourself up and restore {healing} health. Current health: {player_health}/{max_health}.")
+            inventory.remove(move[1])
+            print(f"You consume the {move[1]} and restore {healing} health. Current health: {player_health}/{max_health}.")
     else:
             print(f"You can't use {move[1]}!")
-      
+  announce_exit_ready()
   ## Define how a player can win
   if currentRoom == 'Garden' and 'key' in inventory and 'potion' in inventory:
-    print('You escaped the house with the ultra rare key and magic potion... YOU WIN!')
+    slow_print('You escaped the house with the ultra rare key and magic potion.')
+    slow_print("\nYOU WIN!", 0.15)
     break
 
 # Worship Room Riddle
@@ -266,9 +287,12 @@ while True:
       answer=["a dorc", "a dork", "dorc", "dork"]
       print('As you enter, a statue on the opposite side of the room speaks.')
       print('\"Your mother is an orc. Your father is a dwarf. What are you?\"')
-      reply=input(">")
+      reply=input(">").lower().strip()
       if reply in answer:
           print("\"HAH! Your words, not mine. Here, take this since you amused me.\"")
+          spellbook.append('fireball')
+          print("The statue\'s eyes glow a dim orange. Knowledge floods your mind.")
+          slow_print("You have learned the spell: Fireball!")
           answered = True
       else:
           print("\"No, that's not it. Now leave this room, only return when you have the answer.\"")
@@ -283,3 +307,4 @@ while True:
   ## If a player enters a room with a monster
   elif 'item' in rooms[currentRoom] and 'monster' in rooms[currentRoom]['item']:
     combat()
+    announce_exit_ready()
