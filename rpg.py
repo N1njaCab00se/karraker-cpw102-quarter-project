@@ -32,7 +32,7 @@ def combat():
         print("Monster Health: [" + str(monster_health) + "]")
 
         while True:
-            print("Type: RUN, USE fists or [weapon] OR cast [spell]")
+            print("Type: RUN, USE fists or [weapon or item] OR cast [spell]")
             move = input().lower().split() # converts move into a lower-case list to deal with each item in list separately
 
             if len(move) == 0:
@@ -40,7 +40,7 @@ def combat():
             elif move[0] == 'run':
                 break
             elif move[0] == 'use' and len(move) > 1:
-                if move[1] == 'fists' or move[1] in inventory and move[1] in armory:
+                if move[1] == 'fists' or (move[1] in inventory and (move[1] in armory or move[1] in healing_items)):
                     break
                 print(f"You can't use {move[1]}!")
             elif move[0] == 'cast' and len(move) > 1:
@@ -52,13 +52,17 @@ def combat():
         monster_damage = sum(dice.roll(bestiary[monster_ID]['damage']))
         print("\n=========================")
 
-
         if move[0] == 'use': #
-            if move[1] == 'fists' or move[1] in inventory: # checks if weapon is in your inventory
-                player_damage = dice.roll(armory[move[1]]['damage'])
-                print(f"You hit a {bestiary[monster_ID]['name']} for {player_damage} damage!")
+            if move[1] in healing_items:
+                healing = sum(dice.roll(healing_items[move[1]]))
+                player_health = min(player_health + healing, max_health)
+                inventory.remove(move[1])
+                print(f"You consume the {move[1]} and restore {healing} health. Current health: {player_health}/{max_health}.")
+            elif move[1] == 'fists' or move[1] in inventory:
+                player_damage = sum(dice.roll(armory[move[1]]['damage']))
+                print(f"You attack the {bestiary[monster_ID]['name']} for {player_damage} damage!")
             else:
-                print(f"There is no {move[1]} in your inventory!")
+                print(f"You can't use {move[1]}!")
 
         if move[0] == 'cast': #
             if move[1] in spellbook: # checks if spell is in your spellbook
@@ -75,7 +79,7 @@ def combat():
                 print("You make a flawless escape!")
                 currentRoom = previousRoom
                 break
-            if escape_chance >= 5:
+            elif escape_chance >= 5:
                 print("You expose your back as you turn and flee- the monster takes advantage.")
                 print(f"The {bestiary[monster_ID]['name']} hits you for {monster_damage} damage!")
                 player_health -= int(monster_damage)
@@ -83,11 +87,11 @@ def combat():
                     print("You managed to escape.")
                     currentRoom = previousRoom
                     break
-                if player_health < 1:
+                else:
                     slow_print("You have been slain.")
                     slow_print("\nGAME OVER", 0.15)
                     sys.exit()
-            if escape_chance >= 0:
+            else:
                 print("The monster out-maneuvers you and attacks! You do not escape.")
 
         try:
@@ -136,7 +140,12 @@ House Escape RPG!
 Commands:
   go [north, south, east, west OR down]
   get [item]
+  use [item]
   search
+Combat:
+  run
+  use [fists or weapon OR item]
+  cast [spell]
 ''')
 
 def showStatus():
@@ -228,7 +237,7 @@ while True:
     if len(move) > 1 and move[1] in ['north', 'south', 'east', 'west', 'down'] and move[1] in rooms[currentRoom]:
        if rooms[currentRoom][move[1]] == 'Garden' and 'key' not in inventory:
           print("The door is locked. You need a key to enter the garden.")
-       elif rooms[currentRoom][move[1]] == 'Garden' and not monster_defeated:
+       elif rooms[currentRoom][move[1]] == 'Garden' and not (monster_defeated and 'potion' in inventory):
           print("A shiver runs down your back as you approach the door. You hear a growl from the east.")
           print("You feel as if there's more to be done before you make a daring escape...")
        else:
@@ -278,7 +287,7 @@ while True:
   announce_exit_ready()
   ## Define how a player can win
   if currentRoom == 'Garden' and 'key' in inventory and 'potion' in inventory:
-    slow_print('You escaped the house with the ultra rare key and magic potion.')
+    slow_print('You escaped the house with the golden key and magic potion.')
     slow_print("\nYOU WIN!", 0.15)
     break
 
